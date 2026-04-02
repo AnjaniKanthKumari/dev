@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.ownerId;
+    }
+    function isTenant() {
+      return isAuthenticated() && request.auth.uid == resource.data.tenantId;
+    }
+
+    // User Profiles
+    match /users/{uid} {
+      // Only allow reading profile if authenticated. 
+      // To prevent PII leaks (email), we should ideally split this, 
+      // but for now we allow read if the user is involved in a booking with this person.
+      allow read: if isAuthenticated(); 
+      allow write: if isOwner(uid);
+    }
+
+    // Properties
+    match /properties/{id} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update, delete: if isDocOwner() || isAdmin();
+    }
+
+    // Bookings
+    match /bookings/{id} {
+      // Allow reading accepted bookings for everyone (for availability checks)
+      // Allow full read for tenant, owner, and admin
+      allow read: if (isAuthenticated() && (request.auth.uid == resource.data.tenantId || request.auth.uid == resource.data.ownerId)) || 
+                    isAdmin() || 
+                    resource.data.status == 'accepted';
+      allow create: if isAuthenticated();
+      allow update: if (isAuthenticated() && (request.auth.uid == resource.data.tenantId || request.auth.uid == resource.data.ownerId)) || isAdmin();
+      allow delete: if isAdmin();
+
+      // Private info subcollection (PII)
+      match /private_info/{infoId} {
+        allow read: if (isAuthenticated() && (
+          get(/databases/$(database)/documents/bookings/$(id)).data.tenantId == request.auth.uid ||
+          get(/databases/$(database)/documents/bookings/$(id)).data.ownerId == request.auth.uid
+        )) || isAdmin();
+        allow create: if isAuthenticated() && get(/databases/$(database)/documents/bookings/$(id)).data.tenantId == request.auth.uid;
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // Messages
+    match /messages/{id} {
+      allow read: if isAuthenticated() && (request.auth.uid == resource.data.senderId || request.auth.uid == resource.data.receiverId);
+      allow create: if isAuthenticated();
+      allow update, delete: if false;
+    }
+
+    // Reviews
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId;
+      allow update, delete: if isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+  }
+}

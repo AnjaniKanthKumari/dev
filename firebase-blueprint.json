@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user profile information and roles.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string", "format": "uri" },
+        "role": { "type": "string", "enum": ["admin", "user"] },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Property": {
+      "title": "Property",
+      "description": "Stores property listing information.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "type": { "type": "string", "enum": ["rent", "hotel", "apartment", "room", "sharing"] },
+        "sharingCount": { "type": "number" },
+        "location": { "type": "string" },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "videos": { "type": "array", "items": { "type": "string" } },
+        "amenities": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["available", "booked"] },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["ownerId", "title", "price", "type", "location"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Stores booking information.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "propertyId": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "totalPrice": { "type": "number" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["propertyId", "tenantId", "ownerId", "status"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Stores chat messages.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "senderId": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "propertyId": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["senderId", "receiverId", "propertyId", "text"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Stores user reviews and ratings for properties.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "propertyId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["propertyId", "userId", "rating", "comment"]
+    }
+  },
+  "firestore": {
+    "users/{uid}": {
+      "schema": "UserProfile",
+      "description": "Collection of user profiles."
+    },
+    "properties/{id}": {
+      "schema": "Property",
+      "description": "Collection of property listings."
+    },
+    "bookings/{id}": {
+      "schema": "Booking",
+      "description": "Collection of bookings."
+    },
+    "messages/{id}": {
+      "schema": "Message",
+      "description": "Collection of chat messages."
+    },
+    "reviews/{id}": {
+      "schema": "Review",
+      "description": "Collection of property reviews."
+    }
+  }
+}
